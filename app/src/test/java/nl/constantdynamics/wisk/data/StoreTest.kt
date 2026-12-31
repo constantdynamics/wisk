@@ -131,11 +131,44 @@ class StoreTest {
         assertEquals(listOf(first), s.reading.trail.map { it.second.id })
         s.tap { knew(it) }
         assertNotEquals(first, s.reading.fact.id)
-        assertTrue(s.reading.canUndo)
-        runBlocking { s.undo().join() }
+        assertTrue(s.reading.canGoBack)
+        s.tap { previous(it) }
         assertEquals(first, s.reading.fact.id)
         assertEquals(Knowledge.SEEN, s.row(first)!!.knowledge)
-        assertFalse(s.reading.canUndo)
+        assertFalse(s.reading.canGoBack)
+    }
+
+    @Test fun `back goes as far as you came, and only takes back what was about the fact`() = runBlocking {
+        val db = db()
+        val s = store(db).started()
+        val seen = ArrayList<List<String>>()
+        fun trail() = s.reading.trail.map { it.second.id }
+        for (choice in listOf<WiskStore.(Int) -> kotlinx.coroutines.Job>({ deeper(it) }, { broader(it) }, { knew(it) }, { deeper(it) }, { other(it) })) {
+            seen += trail()
+            s.tap(choice)
+        }
+        for (was in seen.reversed()) {
+            assertTrue(s.reading.canGoBack)
+            s.tap { previous(it) }
+            assertEquals(was, trail())
+        }
+        assertFalse(s.reading.canGoBack)
+        val events = db.dao().events(s.state.value.active!!.id)
+        assertEquals(events.filter { it.kind == "knew" || it.kind == "other" }.map { it.id }.toSet(), events.filter { it.kind == "undo" }.map { it.ref }.toSet())
+    }
+
+    @Test fun `opened again deeper on a trail, there is still a way back`() = runBlocking {
+        val db = db()
+        val s = store(db).started()
+        val first = s.reading.fact.id
+        s.tap { deeper(it) }
+        val again = store(db)
+        again.load(s.state.value.active!!.id).join()
+        assertEquals(2, again.reading.trail.size)
+        assertTrue(again.reading.canGoBack)
+        again.tap { previous(it) }
+        assertEquals(first, again.reading.fact.id)
+        assertFalse(again.reading.canGoBack)
     }
 
     @Test fun `the quiz after so many facts can wait, and comes back`() = runBlocking {
@@ -182,7 +215,7 @@ class StoreTest {
         assertEquals(1, s.insight()!!.answers)
     }
 
-    @Test fun `questions about a fact, and then the same fact again`() = runBlocking {
+    @Test fun `questions about a fact, then another one, with a way back`() = runBlocking {
         val s = store().started()
         s.tap { deeper(it) }
         val fact = s.reading.fact.id
@@ -191,6 +224,12 @@ class StoreTest {
         assertTrue(quiz.steps.size in 3..5)
         assertEquals(fact, quiz.steps.first().fact.id)
         repeat(quiz.steps.size) { s.answer(true).join(); s.nextQuestion().join() }
+        s.closeQuiz().join()
+        assertNotEquals(fact, s.reading.fact.id)
+        s.tap { previous(it) }
+        assertEquals(fact, s.reading.fact.id)
+        // Stopped halfway: still the same fact.
+        s.tap { ask(it) }
         s.closeQuiz().join()
         assertEquals(fact, s.reading.fact.id)
     }

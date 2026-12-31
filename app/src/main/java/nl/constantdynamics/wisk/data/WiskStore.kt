@@ -45,8 +45,8 @@ data class Reading(
     val label: String?,
     val canGoDeeper: Boolean,
     val canGoBroader: Boolean,
-    /** The last choice can still be taken back. */
-    val canUndo: Boolean,
+    /** There is a fact to go back to. */
+    val canGoBack: Boolean,
     /** Counts every time another fact comes on screen, and how it came: up from below, from the side, or new. */
     val turn: Int,
     val came: Came,
@@ -102,8 +102,8 @@ class WiskStore(
     /** What belongs to the profile that is open. */
     private class Session(val profile: Profile, val events: MutableList<Event>, var model: Model) {
         var place: Place? = null
-        /** The last choice and where it was made, for "Terug". */
-        var last: Pair<Event, Place>? = null
+        /** Every choice since the app was opened and where it was made, for "Vorige". */
+        val before = ArrayList<Pair<Event, Place>>()
         var pick: Pick? = null
         /** The quiz was put off since the app was opened. The next time it is offered again. */
         var later = false
@@ -177,7 +177,7 @@ class WiskStore(
             // The fact on screen may no longer be for them.
             val place = s.place
             if (place != null && place.trail.all { c -> catalog[c.id]?.let(reader::mayRead) == true } && (place.trail.size > 1 || catalog[place.current]?.let(reader::wants) == true)) {
-                fresh.last = s.last
+                fresh.before += s.before
                 show(fresh, place, Came.NEW, log = null)
             } else nextFact(fresh)
             scheduleSync()
@@ -218,7 +218,7 @@ class WiskStore(
             Kind.BROADER -> picker.broader(s.model, fact, trail) ?: return@act
             else -> null
         }
-        s.last = log(s, kind, fact = fact.id) to place
+        s.before += log(s, kind, fact = fact.id) to place
         if (step == null) nextFact(s)
         else {
             val came = if (kind == Kind.DEEPER) Came.DEEPER else Came.BROADER
@@ -231,17 +231,28 @@ class WiskStore(
         val s = session ?: return@act
         val place = s.place ?: return@act
         if (index !in 0 until place.trail.size - 1) return@act
-        s.last = null
+        repeat(place.trail.size - 1 - index) { s.before.removeLastOrNull() }
         show(s, Place(place.trail.take(index + 1), if (index == 0) place.label else null), Came.BACK, log = Context.BACK)
     }
 
-    /** Takes the last choice back and shows the fact it was about. */
-    fun undo(): Job = act {
+    /**
+     * One step back, as far as you like. "Wist ik al" and "Iets anders" are taken back, as they were about the fact you
+     * return to; that you went deeper or broader stays true.
+     */
+    fun previous(on: Int): Job = act {
         val s = session ?: return@act
-        val (event, place) = s.last ?: return@act
-        s.last = null
-        log(s, Kind.UNDO, ref = event.id)
-        show(s, place, Came.BACK, log = null)
+        if (on != turn) return@act
+        val now = s.place ?: return@act
+        val step = s.before.removeLastOrNull()
+        if (step == null) {
+            // Opened again on a trail: the way up is still known.
+            if (now.trail.size > 1) show(s, Place(now.trail.dropLast(1), if (now.trail.size == 2) now.label else null), Came.BACK, log = Context.BACK)
+            return@act
+        }
+        val (event, place) = step
+        val taken = event.kind == Kind.KNEW || event.kind == Kind.OTHER
+        if (taken) log(s, Kind.UNDO, ref = event.id)
+        show(s, place, Came.BACK, log = if (taken) null else Context.BACK)
     }
 
     private suspend fun nextFact(s: Session) {
@@ -268,7 +279,7 @@ class WiskStore(
             fact, trail, if (trail.size == 1) place.label else null,
             canGoDeeper = picker.deeper(s.model, fact, ids) != null,
             canGoBroader = picker.broader(s.model, fact, ids) != null,
-            canUndo = s.last != null, turn = ++turn, came = came,
+            canGoBack = s.before.isNotEmpty() || place.trail.size > 1, turn = ++turn, came = came,
         )
         publish(s) { it.copy(reading = reading) }
     }
@@ -296,7 +307,6 @@ class WiskStore(
         val s = session ?: return@act
         if (on != turn || _state.value.quiz != null) return@act
         val fact = s.place?.current?.let { catalog[it] } ?: return@act
-        s.last = null
         log(s, Kind.ASK, fact = fact.id)
         start(s, quizzes.about(s.model, fact))
     }
@@ -335,7 +345,10 @@ class WiskStore(
         publish(s) { it.copy(quiz = next) }
     }
 
-    /** Leaves the quiz. Not finished: what was answered counts, and the quiz after so many facts stays ready. */
+    /**
+     * Leaves the quiz. Not finished: what was answered counts, and the quiz after so many facts stays ready. Finished with the
+     * questions about a fact: on to another one, with a way back.
+     */
     fun closeQuiz(): Job = act {
         val s = session ?: return@act
         val run = _state.value.quiz ?: return@act
@@ -344,6 +357,12 @@ class WiskStore(
             s.later = true
         }
         publish(s) { it.copy(quiz = null) }
+        val place = s.place
+        val asked = s.events.lastOrNull { it.kind == Kind.ASK }
+        if (run.done && run.context == Context.ONDEMAND && place != null && asked != null) {
+            s.before += asked to place
+            nextFact(s)
+        }
     }
 
     // ---- looking back -----------------------------------------------------------------------------

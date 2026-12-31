@@ -63,6 +63,9 @@ drie keer hetzelfde.
 **Een kleur per onderwerp.** Het feitje staat op een vlak in de kleur van zijn onderwerp, elke stap dieper of breder iets
 donkerder, met de weg ernaartoe erboven. Zo zie je zonder uitleg waar je bent.
 
+**_Vorige_ gaat stap voor stap terug, zo ver als je kwam.** Eerst nam de knop alleen de laatste keuze terug en verdween hij daarna, terwijl er
+nog een weg terug was. Na vragen over een feitje kom je bij een nieuw feitje, en ook dan brengt *Vorige* je terug.
+
 **Geen vegen.** Vijf keuzes passen niet op vier richtingen, en vegen is voor TalkBack en voor kinderen lastig. Er zijn alleen knoppen.
 
 **Een tik hoort bij één feitje.** Elke tik weet voor welk feitje hij was, dus een dubbele tik slaat nooit het volgende over.
