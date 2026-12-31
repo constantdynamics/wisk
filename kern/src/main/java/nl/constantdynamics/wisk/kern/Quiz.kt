@@ -18,12 +18,18 @@ data class QuizPlan(val context: String, val items: List<QuizItem>)
 /** A question as it is on screen, with the answers in the order they are shown. */
 sealed interface Asked {
     val question: Question
+    /** The right answer, as the reader reads it. */
+    val answer: String
 
     data class Choice(override val question: Question.Choice, val options: List<String>) : Asked {
         val right: Int get() = options.indexOf(question.right)
+        override val answer: String get() = question.right
     }
-    data class TrueFalse(override val question: Question.TrueFalse) : Asked
+    data class TrueFalse(override val question: Question.TrueFalse) : Asked {
+        override val answer: String get() = if (question.answer) "Waar" else "Niet waar"
+    }
     data class Estimate(override val question: Question.Estimate) : Asked {
+        override val answer: String get() = show(question.answer)
         /** What the slider moves by: a round number, about a hundredth of its length. */
         val step: Double
             get() = question.run {
@@ -62,7 +68,6 @@ sealed interface Asked {
     }
 }
 
-/** Plans quizzes. Only ever about facts the reader has seen. */
 /** One question of a quiz, and whether the answer was right. */
 data class QuizStep(val fact: Fact, val index: Int, val asked: Asked, val ok: Boolean? = null)
 
@@ -76,6 +81,7 @@ data class QuizRun(val context: String, val steps: List<QuizStep>, val at: Int =
     fun answered(ok: Boolean): QuizRun = copy(steps = steps.mapIndexed { i, s -> if (i == at) s.copy(ok = ok) else s })
 }
 
+/** Plans quizzes. Only ever about facts the reader has seen. */
 class Quiz(private val random: Random = Random.Default) {
 
     /** Time for the quiz after every so many facts. */
