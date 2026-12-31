@@ -13,7 +13,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import nl.constantdynamics.wisk.kern.Asked
 import nl.constantdynamics.wisk.kern.Catalog
 import nl.constantdynamics.wisk.kern.Context
 import nl.constantdynamics.wisk.kern.Event
@@ -27,6 +26,7 @@ import nl.constantdynamics.wisk.kern.Pick
 import nl.constantdynamics.wisk.kern.Picker
 import nl.constantdynamics.wisk.kern.Quiz
 import nl.constantdynamics.wisk.kern.QuizPlan
+import nl.constantdynamics.wisk.kern.QuizRun
 import nl.constantdynamics.wisk.kern.Reader
 import nl.constantdynamics.wisk.kern.Why
 import nl.constantdynamics.wisk.sync.SyncException
@@ -53,16 +53,6 @@ data class Reading(
 )
 
 enum class Came { NEW, DEEPER, BROADER, BACK }
-
-/** One question of a quiz, and what was answered. */
-data class QuizStep(val fact: Fact, val index: Int, val asked: Asked, val ok: Boolean? = null)
-
-data class QuizRun(val context: String, val steps: List<QuizStep>, val at: Int = 0) {
-    val done: Boolean get() = at >= steps.size
-    val current: QuizStep? get() = steps.getOrNull(at)
-    val right: Int get() = steps.count { it.ok == true }
-    val answered: Int get() = steps.count { it.ok != null }
-}
 
 data class TepState(val paired: Boolean = false, val joined: Boolean = false, val busy: Boolean = false, val lastOk: Long? = null, val error: String? = null)
 
@@ -324,8 +314,8 @@ class WiskStore(
     }
 
     private fun start(s: Session, plan: QuizPlan) {
-        val steps = plan.items.mapNotNull { i -> catalog[i.fact]?.let { f -> QuizStep(f, i.question, quizzes.ask(f.questions[i.question])) } }
-        if (steps.isNotEmpty()) publish(s) { it.copy(quiz = QuizRun(plan.context, steps)) }
+        val run = quizzes.run(catalog, plan) ?: return
+        publish(s) { it.copy(quiz = run) }
     }
 
     fun answer(ok: Boolean): Job = act {
@@ -333,7 +323,7 @@ class WiskStore(
         val run = _state.value.quiz ?: return@act
         val step = run.current?.takeIf { it.ok == null } ?: return@act
         log(s, Kind.ANSWER, fact = step.fact.id, ok = ok, question = step.index, context = run.context)
-        publish(s) { it.copy(quiz = run.copy(steps = run.steps.mapIndexed { i, x -> if (i == run.at) x.copy(ok = ok) else x })) }
+        publish(s) { it.copy(quiz = run.answered(ok)) }
     }
 
     fun nextQuestion(): Job = act {

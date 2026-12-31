@@ -172,6 +172,14 @@ class ModelTest {
         assertEquals("verband", broader.via)
     }
 
+    @Test fun `what came by without a look waits until the rest has been`() {
+        val picker = Picker(Random(1))
+        val model = Model.of(catalog, Reader(), emptyList())
+        val skip = catalog.facts.map { it.id }.drop(3).toSet()
+        repeat(20) { assertTrue(picker.next(model, Sim.START, skip)!!.fact.id !in skip) }
+        assertTrue(picker.next(model, Sim.START, catalog.facts.map { it.id }) != null)
+    }
+
     @Test fun `children only get what is meant for them`() {
         val c = Catalog(catalog.categories, listOf(Sim.fact("1", "taal", "taal-0", 1, listOf("1a"), listOf(Broader("2", "x"))), Sim.fact("1a", "taal", "taal-0", 1, age = 12), Sim.fact("2", "taal", "taal-1", 1, age = 14)))
         val m = Model(c, Reader(AgeGroup.CHILD))

@@ -43,8 +43,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import nl.constantdynamics.wisk.R
-import nl.constantdynamics.wisk.data.QuizRun
-import nl.constantdynamics.wisk.data.QuizStep
+import nl.constantdynamics.wisk.kern.QuizRun
+import nl.constantdynamics.wisk.kern.QuizStep
 import nl.constantdynamics.wisk.kern.AgeGroup
 import nl.constantdynamics.wisk.kern.Asked
 import nl.constantdynamics.wisk.kern.Catalog

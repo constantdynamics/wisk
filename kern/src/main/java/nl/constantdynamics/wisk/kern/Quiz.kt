@@ -63,6 +63,19 @@ sealed interface Asked {
 }
 
 /** Plans quizzes. Only ever about facts the reader has seen. */
+/** One question of a quiz, and whether the answer was right. */
+data class QuizStep(val fact: Fact, val index: Int, val asked: Asked, val ok: Boolean? = null)
+
+/** A quiz on its way. */
+data class QuizRun(val context: String, val steps: List<QuizStep>, val at: Int = 0) {
+    val done: Boolean get() = at >= steps.size
+    val current: QuizStep? get() = steps.getOrNull(at)
+    val right: Int get() = steps.count { it.ok == true }
+    val answered: Int get() = steps.count { it.ok != null }
+
+    fun answered(ok: Boolean): QuizRun = copy(steps = steps.mapIndexed { i, s -> if (i == at) s.copy(ok = ok) else s })
+}
+
 class Quiz(private val random: Random = Random.Default) {
 
     /** Time for the quiz after every so many facts. */
@@ -107,7 +120,11 @@ class Quiz(private val random: Random = Random.Default) {
         return QuizItem(fact.id, fact.questions.indices.shuffled(random).minBy { asked[it] ?: 0L })
     }
 
-    fun ask(question: Question): Asked = when (question) {
+    /** Null when there is nothing to ask. */
+    fun run(catalog: Catalog, plan: QuizPlan): QuizRun? =
+        plan.items.mapNotNull { i -> catalog[i.fact]?.let { f -> QuizStep(f, i.question, ask(f.questions[i.question])) } }.takeIf { it.isNotEmpty() }?.let { QuizRun(plan.context, it) }
+
+    internal fun ask(question: Question): Asked = when (question) {
         is Question.Choice -> Asked.Choice(question, (question.wrong + question.right).shuffled(random))
         is Question.TrueFalse -> Asked.TrueFalse(question)
         is Question.Estimate -> Asked.Estimate(question)
