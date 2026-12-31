@@ -38,9 +38,11 @@ data class Step(val fact: Fact, val via: String?)
 /** Chooses what comes next. All chance comes from [random], so a test can repeat it. */
 class Picker(private val random: Random = Random.Default) {
 
-    fun next(model: Model, now: Long): Pick? {
-        val open = model.catalog.facts.filter { model.reader.wants(it) && !model.seen(it.id) }
-        if (open.isEmpty()) return again(model, now)
+    /** [skip]: facts that came by without anybody looking (on Tep). They wait until the rest has been. */
+    fun next(model: Model, now: Long, skip: Collection<String> = emptySet()): Pick? {
+        val unseen = model.catalog.facts.filter { model.reader.wants(it) && !model.seen(it.id) }
+        if (unseen.isEmpty()) return again(model, now)
+        val open = unseen.filter { it.id !in skip }.ifEmpty { unseen }
         val cold = model.shown < Weights.COLD_START
         val explore = !cold && random.nextDouble() < Weights.EXPLORE
         val from = when {

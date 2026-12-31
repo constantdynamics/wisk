@@ -158,7 +158,7 @@ class ShotsTest {
     }
 
     @Test fun quizKlaar() { reader(99); show(); shot("11-quiz-klaar"); rule.onNodeWithText("Later").performClick(); shot("12-quiz-later") }
-    @Test fun voortgang() { reader(260); show(start = listOf("voortgang")); await("Dieren"); shot("13-voortgang"); rule.onNode(hasText("Dieren") and hasClickAction()).performScrollTo().performClick(); await("Wat je hebt gezien"); shot("14-onderwerp") }
+    @Test fun voortgang() { reader(260); show(start = listOf("voortgang")); await("Dieren"); shot("13-voortgang"); rule.mainClock.autoAdvance = true; rule.onNode(hasText("Dieren") and hasClickAction()).performScrollTo().performClick(); rule.mainClock.autoAdvance = false; await("Wat je hebt gezien"); shot("14-onderwerp") }
     @Test fun voortgangDonker() { reader(260); show(Look.DARK, listOf("voortgang")); await("Dieren"); shot("15-voortgang-donker") }
     @Test fun instellingen() { reader(5); show(start = listOf("instellingen")); shot("16-instellingen"); rule.onNodeWithText("Naam, leeftijd en onderwerpen").performClick(); step(); shot("17-profiel") }
     @Test fun tep() { reader(5); show(start = listOf("tep")); shot("18-tep"); rule.onNodeWithText("Toon de koppelcode").performClick(); step(); shot("19-tep-code") }

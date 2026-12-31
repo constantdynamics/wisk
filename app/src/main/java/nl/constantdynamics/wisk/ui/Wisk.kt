@@ -82,7 +82,7 @@ fun Wisk(store: WiskStore, state: WiskState, settings: Settings, out: Outside, s
         when {
             top != null -> back()
             quiz != null -> store.closeQuiz()
-            else -> store.backTo(state.reading!!.trail.size - 2)
+            else -> store.previous(state.reading!!.turn)
         }
     }
 
@@ -94,7 +94,7 @@ fun Wisk(store: WiskStore, state: WiskState, settings: Settings, out: Outside, s
             top == null -> FactScreen(
                 state, catalog,
                 FactActions(
-                    { store.knew(it) }, { store.deeper(it) }, { store.broader(it) }, { store.ask(it) }, { store.other(it) }, { store.undo() }, { store.backTo(it) },
+                    { store.knew(it) }, { store.deeper(it) }, { store.broader(it) }, { store.ask(it) }, { store.other(it) }, { store.previous(it) }, { store.backTo(it) },
                     { store.startQuiz() }, { store.postponeQuiz() }, { push(PROFILES) }, { push(PROGRESS) }, { push(SETTINGS) },
                 ),
             )

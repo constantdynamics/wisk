@@ -177,7 +177,7 @@ fun TepScreen(state: WiskState, back: () -> Unit, code: suspend () -> String, un
         } else {
             Text("Lees op je tablet verder als $name.", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onBackground)
             Text(
-                "Laat Tep de code scannen: Instellingen, Koppelen. Vanaf dan houden de twee samen bij wat je weet. Je voortgang gaat versleuteld over internet; alleen deze telefoon en Tep kunnen hem lezen.",
+                "Laat Tep de code scannen: tik daar op het tandwiel en dan op Koppelen met QR-code. Vanaf dan houden de twee samen bij wat je weet. Je voortgang gaat versleuteld over internet; alleen deze telefoon en Tep kunnen hem lezen.",
                 Modifier.padding(top = 8.dp, bottom = 24.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onBackground,
             )
         }

@@ -78,7 +78,7 @@ class FactActions(
     val broader: (Int) -> Unit = {},
     val ask: (Int) -> Unit = {},
     val other: (Int) -> Unit = {},
-    val undo: () -> Unit = {},
+    val previous: (Int) -> Unit = {},
     val backTo: (Int) -> Unit = {},
     val startQuiz: () -> Unit = {},
     val postponeQuiz: () -> Unit = {},
@@ -151,8 +151,8 @@ private fun TopBar(reading: Reading, state: WiskState, act: FactActions, modifie
             Modifier.size(48.dp).clip(CircleShape).clickable(onClickLabel = "wisselen", role = Role.Button, onClick = act.profiles).semantics { contentDescription = "Profiel van $name" },
             Alignment.Center,
         ) { Box(Modifier.clearAndSetSemantics {}) { Initial(name, 34.dp, Color.White.copy(alpha = 0.2f), Color.White) } }
-        if (reading.canUndo) Row(
-            Modifier.clip(CircleShape).clickable(role = Role.Button, onClickLabel = "je laatste keuze terugnemen", onClick = act.undo).heightIn(min = 48.dp).padding(horizontal = 12.dp),
+        if (reading.canGoBack) Row(
+            Modifier.clip(CircleShape).clickable(role = Role.Button, onClickLabel = "terug naar het vorige feitje") { act.previous(reading.turn) }.heightIn(min = 48.dp).padding(horizontal = 12.dp),
             Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
         ) {
             Picture(R.drawable.ic_undo, size = 20.dp, tint = Color.White)

@@ -18,12 +18,18 @@ data class QuizPlan(val context: String, val items: List<QuizItem>)
 /** A question as it is on screen, with the answers in the order they are shown. */
 sealed interface Asked {
     val question: Question
+    /** The right answer, as the reader reads it. */
+    val answer: String
 
     data class Choice(override val question: Question.Choice, val options: List<String>) : Asked {
         val right: Int get() = options.indexOf(question.right)
+        override val answer: String get() = question.right
     }
-    data class TrueFalse(override val question: Question.TrueFalse) : Asked
+    data class TrueFalse(override val question: Question.TrueFalse) : Asked {
+        override val answer: String get() = if (question.answer) "Waar" else "Niet waar"
+    }
     data class Estimate(override val question: Question.Estimate) : Asked {
+        override val answer: String get() = show(question.answer)
         /** What the slider moves by: a round number, about a hundredth of its length. */
         val step: Double
             get() = question.run {
@@ -60,6 +66,19 @@ sealed interface Asked {
             val STEPS = listOf(-2, -1, 0, 1, 2, 3, 4, 5, 6, 7).flatMap { e -> listOf(1.0, 2.0, 5.0).map { it * 10.0.pow(e) } }
         }
     }
+}
+
+/** One question of a quiz, and whether the answer was right. */
+data class QuizStep(val fact: Fact, val index: Int, val asked: Asked, val ok: Boolean? = null)
+
+/** A quiz on its way. */
+data class QuizRun(val context: String, val steps: List<QuizStep>, val at: Int = 0) {
+    val done: Boolean get() = at >= steps.size
+    val current: QuizStep? get() = steps.getOrNull(at)
+    val right: Int get() = steps.count { it.ok == true }
+    val answered: Int get() = steps.count { it.ok != null }
+
+    fun answered(ok: Boolean): QuizRun = copy(steps = steps.mapIndexed { i, s -> if (i == at) s.copy(ok = ok) else s })
 }
 
 /** Plans quizzes. Only ever about facts the reader has seen. */
@@ -107,7 +126,11 @@ class Quiz(private val random: Random = Random.Default) {
         return QuizItem(fact.id, fact.questions.indices.shuffled(random).minBy { asked[it] ?: 0L })
     }
 
-    fun ask(question: Question): Asked = when (question) {
+    /** Null when there is nothing to ask. */
+    fun run(catalog: Catalog, plan: QuizPlan): QuizRun? =
+        plan.items.mapNotNull { i -> catalog[i.fact]?.let { f -> QuizStep(f, i.question, ask(f.questions[i.question])) } }.takeIf { it.isNotEmpty() }?.let { QuizRun(plan.context, it) }
+
+    internal fun ask(question: Question): Asked = when (question) {
         is Question.Choice -> Asked.Choice(question, (question.wrong + question.right).shuffled(random))
         is Question.TrueFalse -> Asked.TrueFalse(question)
         is Question.Estimate -> Asked.Estimate(question)

@@ -43,8 +43,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import nl.constantdynamics.wisk.R
-import nl.constantdynamics.wisk.data.QuizRun
-import nl.constantdynamics.wisk.data.QuizStep
+import nl.constantdynamics.wisk.kern.QuizRun
+import nl.constantdynamics.wisk.kern.QuizStep
 import nl.constantdynamics.wisk.kern.AgeGroup
 import nl.constantdynamics.wisk.kern.Asked
 import nl.constantdynamics.wisk.kern.Catalog
@@ -186,7 +186,7 @@ private fun Result(run: QuizRun, age: AgeGroup, close: () -> Unit, look: (String
     if (run.context == Context.AUTO) Text("Over een tijdje staat de volgende quiz klaar.", Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Group("Je antwoorden") {
         run.steps.forEach { s ->
-            Item(s.fact.text, onClick = { look(s.fact.id) }, leading = {
+            Item(s.asked.question.text, s.asked.answer, onClick = { look(s.fact.id) }, leading = {
                 Picture(if (s.ok == true) R.drawable.ic_right else R.drawable.ic_wrong, tint = if (s.ok == true) extra.right else extra.wrong, label = if (s.ok == true) "Goed" else "Fout")
             })
         }
