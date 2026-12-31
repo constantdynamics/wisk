@@ -1,0 +1,14 @@
+[
+  {"id":"dieren","name":"Dieren","topics":["zee- en waterdieren","zoogdieren","vogels","insecten en klein spul","reptielen en amfibieën","uitgestorven dieren"]},
+  {"id":"natuur","name":"Natuur en aarde","topics":["planten en schimmels","bergen en vulkanen","oceanen en water","weer en klimaat","binnenin de aarde","landen en grenzen"]},
+  {"id":"ruimte","name":"Ruimte","topics":["planeten","manen","zon en sterren","ruimtevaart","heelal"]},
+  {"id":"wetenschap","name":"Wetenschap","topics":["natuurkunde","scheikunde","wiskunde","wetenschappers"]},
+  {"id":"techniek","name":"Techniek en uitvindingen","topics":["computers","vervoer","uitvindingen","bouwen","communicatie"]},
+  {"id":"lichaam","name":"Lichaam en geest","topics":["organen","botten en spieren","zintuigen","hersenen","psychologie","slaap"]},
+  {"id":"geschiedenis","name":"Geschiedenis","topics":["prehistorie","oudheid","middeleeuwen","ontdekkers en koningen","19e eeuw","20e eeuw","oorlog"]},
+  {"id":"nederland","name":"Nederland","topics":["water en land","steden en plaatsen","vaderlandse geschiedenis","Nederlandse uitvindingen","Nederlandse cultuur"]},
+  {"id":"taal","name":"Taal","topics":["woorden","talen van de wereld","schrift en letters","namen"]},
+  {"id":"eten","name":"Eten en drinken","topics":["fruit en groente","zoet","dranken","gerechten","keukengeheimen"]},
+  {"id":"kunst","name":"Kunst, muziek en film","topics":["schilders en beelden","muziek","film en tv","boeken en verhalen"]},
+  {"id":"sport","name":"Sport en spel","topics":["sport","Olympische Spelen","bordspellen","games en speelgoed"]}
+]
